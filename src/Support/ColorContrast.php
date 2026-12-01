@@ -12,8 +12,11 @@ class ColorContrast
 {
     public const AA = 4.5;
 
-    /** A "-light" surface darker than this (relative luminance) is replaced by a tint towards white. */
-    public const LIGHT_SURFACE_MIN_LUMINANCE = 0.3;
+    /**
+     * A "-light" surface darker than this (relative luminance) is replaced by a tint towards white.
+     * Below ~0.41 even Tailwind gray-700 body text (#374151) falls under AA on it.
+     */
+    public const LIGHT_SURFACE_MIN_LUMINANCE = 0.45;
 
     public const LIGHT_SURFACE_TINT = 94;
 
@@ -79,14 +82,11 @@ class ColorContrast
         return '#000000';
     }
 
+    /**
+     * @throws \OzdemirBurak\Iris\Exceptions\InvalidColorException
+     */
     private static function normalize(string $hex): string
     {
-        $hex = '#'.ltrim(trim($hex), '#');
-
-        if (strlen($hex) === 4) {
-            $hex = '#'.$hex[1].$hex[1].$hex[2].$hex[2].$hex[3].$hex[3];
-        }
-
-        return strtolower($hex);
+        return strtolower((string) new Hex(trim($hex)));
     }
 }

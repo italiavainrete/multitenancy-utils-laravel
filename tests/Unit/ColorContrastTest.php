@@ -44,3 +44,23 @@ it('keeps colours that are already readable', function () {
     expect(ColorContrast::readableOn('#bf1877', ['#ffffff']))->toBe('#bf1877')
         ->and(ColorContrast::readableOn('#252B3C', ['#ffffff']))->toBe('#252b3c');
 });
+
+it('tints mid-dark colours whose HSL lighten is still too dark for gray-700 text', function (string $color) {
+    $surface = ColorContrast::lightSurface($color, 40);
+
+    expect(ColorContrast::contrast('#374151', $surface))->toBeGreaterThanOrEqual(ColorContrast::AA);
+})->with(['#333333', '#1e3a8a', '#0d0d0d']);
+
+it('keeps the HSL lighten of mid-tone brand colours that are already light enough', function () {
+    expect(ColorContrast::lightSurface('#046CB5', 40))->toBe('#87ccfd');
+});
+
+it('normalizes short, uppercase and named colours', function () {
+    expect(ColorContrast::luminance('#abc'))->toEqualWithDelta(ColorContrast::luminance('#aabbcc'), 0.0001)
+        ->and(ColorContrast::luminance('DC651F'))->toEqualWithDelta(ColorContrast::luminance('#dc651f'), 0.0001)
+        ->and(ColorContrast::luminance('red'))->toEqualWithDelta(0.2126, 0.0001);
+});
+
+it('rejects invalid colours', function () {
+    ColorContrast::luminance('#ab');
+})->throws(\OzdemirBurak\Iris\Exceptions\InvalidColorException::class);

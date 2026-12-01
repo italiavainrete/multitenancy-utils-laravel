@@ -69,11 +69,15 @@
     @endforeach
 
     @foreach($colors as $color)
-        .text-{{ $color }} {
+        .text-{{ $color }}-text {
             color: var(--color-{{ $color }}-text);
         }
 
-        .bg-{{ $color }}.text-white {
+        .text-on-{{ $color }} {
+            color: var(--color-on-{{ $color }});
+        }
+
+        .bg-{{ $color }}.text-white:not(:disabled) {
             color: var(--color-on-{{ $color }});
         }
     @endforeach

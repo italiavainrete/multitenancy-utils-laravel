@@ -65,6 +65,12 @@ it('adds readable on-colours and text colours for the brand', function () {
         ->and($view)->toContain('--color-primary-text: #b05119;')
         ->and($view)->toContain('--color-secondary-text: #0d0d0d;')
         ->and($view)->toContain('--color-success-text:')
-        ->and($view)->toContain('.bg-secondary.text-white')
-        ->and($view)->toContain('.bg-danger.text-white');
+        ->and($view)->toContain('.text-primary-text')
+        ->and($view)->toContain('.text-on-secondary')
+        ->and($view)->toContain('.bg-secondary.text-white:not(:disabled)')
+        ->and($view)->toContain('.bg-danger.text-white:not(:disabled)');
+
+    // The plain utility keeps the brand colour: on dark or coloured surfaces a darkened text would read worse.
+    expect($view)->toMatch('/\.text-primary \{\s*color: var\(--color-primary\);/')
+        ->and($view)->not->toMatch('/\.text-primary \{\s*color: var\(--color-primary-text\);/');
 });
