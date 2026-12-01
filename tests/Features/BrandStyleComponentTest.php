@@ -62,13 +62,18 @@ it('adds readable on-colours and text colours for the brand', function () {
     expect($view)->toContain('--color-secondary-light: #f0f0f0;')
         ->and($view)->toContain('--color-on-primary: #000000;')
         ->and($view)->toContain('--color-on-secondary: #ffffff;')
-        ->and($view)->toContain('--color-primary-text: #b05119;')
         ->and($view)->toContain('--color-secondary-text: #0d0d0d;')
         ->and($view)->toContain('--color-success-text:')
         ->and($view)->toContain('.text-primary-text')
         ->and($view)->toContain('.text-on-secondary')
         ->and($view)->toContain('.bg-secondary.text-white:not(:disabled)')
         ->and($view)->toContain('.bg-danger.text-white:not(:disabled)');
+
+    // The exact hex depends on the Iris rounding (it differs across 3.x): assert the contrast instead.
+    preg_match('/--color-primary-text: (#[0-9a-f]{6});/', $view, $primaryText);
+    expect($primaryText)->toHaveCount(2)
+        ->and($primaryText[1])->not->toBe('#dc651f')
+        ->and(\IVR\MultiTenancyUtils\Support\ColorContrast::contrast($primaryText[1], '#f0f0f0'))->toBeGreaterThanOrEqual(4.5);
 
     // The plain utility keeps the brand colour: on dark or coloured surfaces a darkened text would read worse.
     expect($view)->toMatch('/\.text-primary \{\s*color: var\(--color-primary\);/')
