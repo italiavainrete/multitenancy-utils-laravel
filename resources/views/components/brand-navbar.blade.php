@@ -1,4 +1,4 @@
-<nav x-data="{ open: false }" class="{{ $mode === "dark" ? 'bg-primary text-white' : 'bg-white text-primary' }} shadow sticky top-0 z-50">
+<nav x-data="{ open: false }" class="{{ $mode === "dark" ? 'bg-primary text-on-primary' : 'bg-white text-primary' }} shadow sticky top-0 z-50">
     <div class="container mx-auto px-4 py-4 flex justify-between items-center">
 
         <div class="flex space-x-8 items-center">
@@ -62,7 +62,7 @@
 
             @foreach(collect(\IVR\MultiTenancyUtils\Constants\DefaultPages::HEADER) as $page)
                 <a href="{{ ($brand->links->main ?? url('/')) . '/' . $page['slug'] }}"
-                   class="mr-4 py-2 text-gray-200 border-t-4 border-transparent hover:text-primary hover:border-primary">
+                   class="mr-4 py-2 border-t-4 border-transparent {{ $mode === "dark" ? 'opacity-90 hover:opacity-100 hover:border-current' : 'text-gray-700 hover:text-primary hover:border-primary' }}">
                     {{$page['title']}}
                 </a>
             @endforeach

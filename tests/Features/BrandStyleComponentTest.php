@@ -46,6 +46,31 @@ it('populates the branding view with the correct brand data', function () {
         ->and($view)->toContain("--color-danger-light: " . $brand->colors->danger()->lighten($lightenPercentage) . ";")
         ->and($view)->toContain("--color-danger-dark: " . $brand->colors->danger()->darken($darkenPercentage) . ";")
         ->and($view)->toContain('font-family: "Nunito", sans-serif !important;');
+});
 
-    // Check that the themed font is present
+it('adds readable on-colours and text colours for the brand', function () {
+    Http::fake([
+        '*/api/networks/*/brand' => Http::response([
+            'data' => array_replace_recursive(StaticTenantData::getBrand(), [
+                'colors' => ['primary' => '#DC651F', 'secondary' => '#0D0D0D'],
+            ]),
+        ], 200)
+    ]);
+
+    $view = (new BrandStyle)->render()->render();
+
+    expect($view)->toContain('--color-secondary-light: #f0f0f0;')
+        ->and($view)->toContain('--color-on-primary: #000000;')
+        ->and($view)->toContain('--color-on-secondary: #ffffff;')
+        ->and($view)->toContain('--color-primary-text: #b05119;')
+        ->and($view)->toContain('--color-secondary-text: #0d0d0d;')
+        ->and($view)->toContain('--color-success-text:')
+        ->and($view)->toContain('.text-primary-text')
+        ->and($view)->toContain('.text-on-secondary')
+        ->and($view)->toContain('.bg-secondary.text-white:not(:disabled)')
+        ->and($view)->toContain('.bg-danger.text-white:not(:disabled)');
+
+    // The plain utility keeps the brand colour: on dark or coloured surfaces a darkened text would read worse.
+    expect($view)->toMatch('/\.text-primary \{\s*color: var\(--color-primary\);/')
+        ->and($view)->not->toMatch('/\.text-primary \{\s*color: var\(--color-primary-text\);/');
 });

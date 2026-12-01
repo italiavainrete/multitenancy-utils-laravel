@@ -3,6 +3,10 @@
    $variations = [ 'light', 'dark' ];
    $lightenPercentage = config('multitenancy-utils-laravel.colors.lighten_percentage');
    $darkenPercentage = config('multitenancy-utils-laravel.colors.darken_percentage');
+   $contrast = \IVR\MultiTenancyUtils\Support\ColorContrast::class;
+   $secondaryLight = $contrast::lightSurface((string) $brand->colors->secondary(), $lightenPercentage);
+   $lightSurfaces = ['#ffffff', $secondaryLight];
+   $baseColors = $colors->mapWithKeys(fn (string $color) => [$color => (string) $brand->colors->{$color}()]);
 @endphp
 
 <link rel="stylesheet" href="{{ $brand->font->stylesheet }}">
@@ -12,7 +16,7 @@
         --color-primary-light: {{ $brand->colors->primary()->lighten($lightenPercentage) }};
         --color-primary-dark: {{ $brand->colors->primary()->darken($darkenPercentage) }};
         --color-secondary: {{ $brand->colors->secondary() }};
-        --color-secondary-light: {{ $brand->colors->secondary()->lighten($lightenPercentage) }};
+        --color-secondary-light: {{ $secondaryLight }};
         --color-secondary-dark: {{ $brand->colors->secondary()->darken($darkenPercentage) }};
         --color-success: {{ $brand->colors->success() }};
         --color-success-light: {{ $brand->colors->success()->lighten($lightenPercentage) }};
@@ -26,6 +30,10 @@
         --color-danger: {{ $brand->colors->danger()  }};
         --color-danger-light: {{ $brand->colors->danger()->lighten($lightenPercentage) }};
         --color-danger-dark: {{ $brand->colors->danger()->darken($darkenPercentage) }};
+        @foreach($baseColors as $color => $value)
+        --color-on-{{ $color }}: {{ $contrast::onColor($value) }};
+        --color-{{ $color }}-text: {{ $contrast::readableOn($value, $lightSurfaces) }};
+        @endforeach
     }
 
     .themed-font {
@@ -58,5 +66,19 @@
                 border-color: var(--color-{{ $color }}-{{ $variation }});
             }
         @endforeach
+    @endforeach
+
+    @foreach($colors as $color)
+        .text-{{ $color }}-text {
+            color: var(--color-{{ $color }}-text);
+        }
+
+        .text-on-{{ $color }} {
+            color: var(--color-on-{{ $color }});
+        }
+
+        .bg-{{ $color }}.text-white:not(:disabled) {
+            color: var(--color-on-{{ $color }});
+        }
     @endforeach
 </style>
