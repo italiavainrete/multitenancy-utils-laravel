@@ -25,10 +25,15 @@ This is the contents of the published config file `config/multitenancy-utils-lar
 return [
     'tenant_key' => env('TENANT_KEY','italia-va-in-rete'),
     'crm-api' => [
-        'base_url' => env('CRM_API_BASE_URL', 'https://api.crm.italiavainrete.it')
+        'base_url' => env('CRM_API_BASE_URL', 'https://api.crm.italiavainrete.it'),
+        'timeout' => env('TENANT_API_TIMEOUT', 3),
+        'connect_timeout' => env('TENANT_API_CONNECT_TIMEOUT', 1),
     ],
     'cache' => [
         'ttl' => env('CACHE_TTL', 600),
+        'not_found_ttl' => env('TENANT_CACHE_NOT_FOUND_TTL', 60),
+        'error_ttl' => env('TENANT_CACHE_ERROR_TTL', 5),
+        'stale_ttl' => env('TENANT_CACHE_STALE_TTL', 86400),
     ],
     'colors' => [
         'lighten_percentage' => env('COLORS_LIGHTEN_PERCENTAGE', 40),
@@ -140,3 +145,17 @@ after the logout, so the user gets the usual redirect to login (401 for JSON).
 
 `user_token.validation_ttl` (seconds, default 0) caches successful validations
 to avoid calling the user area on every request.
+
+## When crm-api is slow or down
+
+Brand and shops are read from crm-api with short timeouts (3 s, 1 s to connect) and cached for `cache.ttl`.
+When an entry expires, one process refreshes it; the others do not wait and get the last good value.
+
+| crm-api answer | What the app gets | Asked again after |
+|---|---|---|
+| the network does not exist (404/422 JSON) | domain: fallback tenant; key: static brand; shops: empty list | `cache.not_found_ttl`, 60 s |
+| timeout, connection error, 5xx, malformed body | last good value, up to `cache.stale_ttl` (24 h); the same fallbacks if there is none | `cache.error_ttl`, 5 s |
+
+Failures are sent to `report()` (log, and Sentry if the app has it) as `CrmApiUnavailableException`,
+at most once per minute for each key. The cache store must support atomic locks: with the
+`database` store the `cache_locks` table must exist.
