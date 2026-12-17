@@ -11,9 +11,11 @@ use IVR\MultiTenancyUtils\Contracts\RetrievesTenantBrandContract;
 use IVR\MultiTenancyUtils\Data\Brand\BrandData;
 use IVR\MultiTenancyUtils\Data\ShopData;
 use IVR\MultiTenancyUtils\Exceptions\CrmApiNotFoundException;
+use IVR\MultiTenancyUtils\Support\CrmApiAnswer;
 use IVR\MultiTenancyUtils\Support\CrmApiCache;
 use IVR\MultiTenancyUtils\Support\DataCacheKey;
 use IVR\MultiTenancyUtils\Support\StaticTenantData;
+use IVR\MultiTenancyUtils\Support\TenantResolution;
 use Throwable;
 use UnexpectedValueException;
 
@@ -56,8 +58,11 @@ class IvrNetworksApiService implements RetrievesShopsListContract, RetrievesTena
 
         if ($discoveryByDomain)
         {
-            $domain = request()->host();
-            $tenant_data = $this->getTenantBrandByDomain($domain) ?? $this->getTenantBrandByKey(config('multitenancy-utils-laravel.domain_discovery.fallback_tenant'));
+            $answer = $this->findBrandByDomain(request()->host());
+            if (! $answer->certain) {
+                app(TenantResolution::class)->markUncertain();
+            }
+            $tenant_data = $answer->value ?? $this->getTenantBrandByKey(config('multitenancy-utils-laravel.domain_discovery.fallback_tenant'));
         } else {
             $tenant_data = $this->getTenantBrandByKey(config('multitenancy-utils-laravel.tenant_key'));
         }
@@ -85,10 +90,21 @@ class IvrNetworksApiService implements RetrievesShopsListContract, RetrievesTena
      */
     public function getTenantBrandByDomain(string $domain): ?BrandData
     {
-        return CrmApiCache::remember(
+        return $this->findBrandByDomain($domain)->value;
+    }
+
+    /**
+     * The domain decides the network: on a cold cache, wait a little for a refresh already
+     * running rather than answer with the fallback network at once.
+     */
+    private function findBrandByDomain(string $domain): CrmApiAnswer
+    {
+        return CrmApiCache::lookup(
             DataCacheKey::for('brand', BrandData::class, $domain),
             fn () => $this->brandFrom($this->fetch('/api/networks/brands/find', ['domain' => $domain]), BrandDataSource::DOMAIN),
             fn () => null,
+            (float) config('multitenancy-utils-laravel.crm-api.timeout', 3)
+                + (float) config('multitenancy-utils-laravel.crm-api.connect_timeout', 1),
         );
     }
 

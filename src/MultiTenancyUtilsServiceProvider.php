@@ -10,6 +10,7 @@ use IVR\MultiTenancyUtils\Contracts\RetrievesUserDataContract;
 use IVR\MultiTenancyUtils\Http\Middleware\EnsureValidUserToken;
 use IVR\MultiTenancyUtils\Services\IvrNetworksApiService;
 use IVR\MultiTenancyUtils\Services\UserApiService;
+use IVR\MultiTenancyUtils\Support\TenantResolution;
 use IVR\MultiTenancyUtils\Views\Components\BrandFavicons;
 use IVR\MultiTenancyUtils\Views\Components\BrandLogo;
 use IVR\MultiTenancyUtils\Views\Components\BrandNavbar;
@@ -52,6 +53,7 @@ class MultiTenancyUtilsServiceProvider extends PackageServiceProvider
         $this->app->bind(RetrievesTenantBrandContract::class, IvrNetworksApiService::class);
         $this->app->bind(RetrievesShopsListContract::class, IvrNetworksApiService::class);
         $this->app->scoped(RetrievesUserDataContract::class, UserApiService::class);
+        $this->app->singleton(TenantResolution::class);
 
         $this->app->singleton(
             'tenant',

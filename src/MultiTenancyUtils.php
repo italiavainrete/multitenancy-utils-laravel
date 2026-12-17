@@ -22,6 +22,15 @@ class MultiTenancyUtils
         return CdnUtils::shop($fileName);
     }
 
+    /**
+     * False when `app('tenant')` is the fallback network because crm-api did not answer in time:
+     * do not write it anywhere (registrations, for example).
+     */
+    public static function tenantIsCertain(): bool
+    {
+        return app(Support\TenantResolution::class)->isCertain();
+    }
+
     static function getBrandData(): ?Data\Brand\BrandData
     {
         $service = new IvrNetworksApiService;

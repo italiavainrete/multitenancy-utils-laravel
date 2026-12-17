@@ -150,6 +150,8 @@ to avoid calling the user area on every request.
 
 Brand and shops are read from crm-api with short timeouts (3 s, 1 s to connect) and cached for `cache.ttl`.
 When an entry expires, one process refreshes it; the others do not wait and get the last good value.
+Only the brand by domain, on a cold cache (no last good value), waits for that refresh, up to
+`crm-api.timeout + crm-api.connect_timeout` (4 s), before falling back.
 
 | crm-api answer | What the app gets | Asked again after |
 |---|---|---|
@@ -159,3 +161,22 @@ When an entry expires, one process refreshes it; the others do not wait and get 
 Failures are sent to `report()` (log, and Sentry if the app has it) as `CrmApiUnavailableException`,
 at most once per minute for each key. The cache store must support atomic locks: with the
 `database` store the `cache_locks` table must exist.
+
+### Uncertain tenant
+
+With domain discovery, if crm-api does not answer in time on a cold cache, `app('tenant')` is the
+fallback network even on a domain that belongs to another one. Before writing the tenant anywhere
+(a registration, for example), check it and refuse instead of guessing:
+
+```php
+use IVR\MultiTenancyUtils\MultiTenancyUtils;
+
+if (! MultiTenancyUtils::tenantIsCertain()) {
+    abort(503, 'Riprova tra qualche secondo.');
+}
+```
+
+The tenant is certain when crm-api answered, when it is the last good answer of a failing crm-api,
+when crm-api said that no network has the domain, and always without domain discovery.
+
+To avoid the cold cache, warm it after a deploy that clears it: one request per domain.
